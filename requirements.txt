@@ -1,6 +1,6 @@
-discord.py
-supabase
-python-dotenv
-pytz
-dateparser
-flask
+discord.py~=2.7
+supabase~=2.34
+python-dotenv~=1.2
+dateparser~=1.5
+python-dateutil>=2.9
+tzdata
