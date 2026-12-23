@@ -11,8 +11,9 @@
 [![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://python.org/)
 [![discord.py](https://img.shields.io/badge/discord.py-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discordpy.readthedocs.io/)
 [![Supabase](https://img.shields.io/badge/Supabase-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white)](https://supabase.com/)
+[![Tests](https://img.shields.io/github/actions/workflow/status/pablo7843/discord-bot/tests.yml?branch=main&style=for-the-badge&label=tests)](https://github.com/pablo7843/discord-bot/actions/workflows/tests.yml)
 
-**Bot de Discord de recordatorios con comandos *slash* y fechas en lenguaje natural. Te avisa por mensaje directo cuando llega la hora, con un preaviso previo. Los recordatorios se guardan en Supabase.**
+**Tu agenda dentro de Discord: recordatorios puntuales o repetidos, con fechas en lenguaje natural. Te avisa por mensaje directo y desde el propio aviso lo marcas como hecho o lo pospones.**
 
 [🐛 Reportar Bug](https://github.com/pablo7843/discord-bot/issues)
 
@@ -20,9 +21,15 @@
 
 ---
 
-## 📖 Descripción
+## 📖 Qué hace
 
-Un bot que funciona como agenda personal dentro de Discord. Añades recordatorios con fechas escritas de forma natural ("mañana a las 10:00", "el viernes a las 3pm", "en 2 horas") y el bot te los envía por mensaje directo a la hora indicada, con un **preaviso ~30 minutos antes**. Las fechas se interpretan en la zona horaria **Europe/Madrid**.
+- **Entiende fechas en español**: «mañana a las 10», «el viernes a las 3pm», «en 2 horas y media», «el 5 de enero a las 9:00». Si algo es ambiguo, pregunta en vez de adivinar.
+- **Repite** recordatorios cada día, de lunes a viernes, cada semana o cada mes, a la misma hora aunque cambie el horario de verano.
+- **Avisa por mensaje directo** a la hora y hasta 30 minutos antes, con botones: ✅ Hecho · 💤 10 min · 💤 1 hora · 📅 Mañana.
+- **No pierde avisos**: si Discord falla, lo reintenta al minuto siguiente. Lo avisado y no hecho sigue en `/listar` con ⚠️.
+- **Es privado**: las respuestas solo las ve quien usa el comando, y nadie puede tocar los recordatorios de otro.
+
+Las fechas se interpretan en la hora de España y cada persona las ve en su zona horaria.
 
 ---
 
@@ -30,85 +37,68 @@ Un bot que funciona como agenda personal dentro de Discord. Añades recordatorio
 
 | Comando | Descripción |
 |---------|-------------|
-| `/nuevo` | Añade un recordatorio (`tarea`, `cuando`, `descripcion` opcional) |
-| `/listar` | Muestra todos tus recordatorios pendientes |
-| `/hoy` | Tareas programadas para hoy |
-| `/semana` | Agenda de los próximos 7 días |
-| `/editar` | Cambia la fecha o la descripción de un recordatorio |
-| `/posponer` | Pospone un recordatorio a una nueva fecha/hora |
-| `/completar` | Marca un recordatorio como completado |
-| `/eliminar` | Elimina un recordatorio por su ID |
-| `/buscar` | Busca recordatorios por texto en título o descripción |
+| `/nuevo` | Añade un recordatorio (`tarea`, `cuando`, y opcionales `descripcion` y `repetir`) |
+| `/listar` | Todos tus recordatorios pendientes |
+| `/hoy` | Lo de hoy, hecho y por hacer |
+| `/semana` | Los próximos 7 días |
+| `/buscar` | Busca en título y descripción |
+| `/editar` | Cambia título, fecha, descripción o repetición |
+| `/posponer` | Lo mueve a otra fecha |
+| `/completar` | Lo marca como hecho; si se repite, pasa al siguiente |
+| `/eliminar` | Lo borra, con todas sus repeticiones |
 
-Cada minuto el bot revisa los recordatorios: envía el aviso cuando vence y un preaviso en la ventana de ~25–35 min antes.
-
----
-
-## 🛠️ Stack Tecnológico
-
-| Componente | Tecnología |
-|------------|-----------|
-| **Bot** | `discord.py` (comandos slash via `app_commands`) |
-| **Base de datos** | Supabase (tabla `recordatorios`) |
-| **Fechas naturales** | `dateparser` + `pytz` (Europe/Madrid) |
-| **Keep-alive** | Flask en el puerto 8080 (para hosting tipo Render) |
-| **Config** | `python-dotenv` |
-
-### Tabla `recordatorios`
-
-`id` · `usuario_id` · `tarea` · `descripcion` · `fecha_ejecucion` · `completado` · `preaviso_enviado`
+No hace falta saberse los ID: al escribir, Discord sugiere tus recordatorios.
 
 ---
 
 ## 🚀 Instalación
 
-### Prerrequisitos
-- Python 3.10+
-- Una aplicación de bot de Discord (token)
-- Un proyecto de Supabase con la tabla `recordatorios`
+Necesitas un [bot de Discord](https://discord.com/developers/applications) y un proyecto de [Supabase](https://supabase.com/).
 
-### Pasos
-
-```bash
-# 1. Clonar
-git clone https://github.com/pablo7843/discord-bot.git
-cd discord-bot
-
-# 2. Instalar dependencias
-pip install -r requirements.txt
-
-# 3. Crear un archivo .env con tus credenciales
-#    DISCORD_TOKEN=...
-#    SUPABASE_URL=...
-#    SUPABASE_KEY=...
-
-# 4. Ejecutar
-python main.py
-```
-
-El bot sincroniza los comandos slash al arrancar y levanta un pequeño servidor Flask en el puerto `8080` para mantenerse activo en servicios de hosting gratuitos.
-
-### Variables de entorno
+1. En Supabase → **SQL Editor**, ejecuta [`schema.sql`](schema.sql).
+2. Copia `.env.example` como `.env` y rellénalo:
 
 | Variable | Descripción |
 |----------|-------------|
-| `DISCORD_TOKEN` | Token del bot de Discord |
-| `SUPABASE_URL` | URL del proyecto de Supabase |
-| `SUPABASE_KEY` | Clave de Supabase |
+| `DISCORD_TOKEN` | Token del bot |
+| `SUPABASE_URL` | URL del proyecto |
+| `SUPABASE_KEY` | Clave **secreta** (`service_role` o `sb_secret_…`). Con la pública el bot no arranca |
+| `PORT` | Puerto de la web de estado (opcional, `8080`) |
 
-> El repositorio incluye un `docker-compose.yaml`, pero **falta el `Dockerfile`** al que hace referencia, así que el arranque por Docker no funciona tal cual. Usa `python main.py` o añade un `Dockerfile` antes de usar Compose.
+3. Arranca con Docker:
+
+```bash
+docker compose up -d --build
+```
+
+o con Python 3.11 o superior:
+
+```bash
+pip install -r requirements.txt
+python main.py
+```
+
+### Actualizar desde la versión anterior
+
+Ejecuta `schema.sql` **antes** de desplegar: añade las columnas `avisado` y `repetir`, conserva los datos y activa RLS. Si usabas la clave pública, cámbiala por la secreta.
 
 ---
 
-## 📂 Estructura del Proyecto
+## 🛠️ Cómo funciona
 
-```
-discord-bot/
-├── main.py              # Bot, comandos slash, loop de avisos, keep-alive
-├── requirements.txt     # discord.py, supabase, python-dotenv, pytz, dateparser, flask
-├── docker-compose.yaml  # (requiere un Dockerfile aún no incluido)
-└── .gitignore
-```
+| Archivo | Contenido |
+|---------|-----------|
+| `main.py` | Bot: comandos, botones, avisos y web de estado |
+| `fechas.py` | Fechas en español y repeticiones, sin depender de Discord |
+| `schema.sql` | Tabla, índices y RLS; sirve para instalar y para actualizar |
+| `test_*.py` | Pruebas: `python -m unittest` |
+
+- Cada minuto se buscan los avisos pendientes. Cada uno se **reserva en la base de datos antes de enviarse**, así dos instancias a la vez no lo mandan dos veces.
+- Los botones llevan la acción y el ID dentro, por lo que siguen funcionando si el bot se reinicia.
+- `GET /` responde siempre, para los *pings* del hosting; `GET /health` da `503` si el bot no está conectado o lleva más de 3 minutos sin revisar avisos.
+- Un recordatorio mensual del día 31 no suena en los meses que no lo tienen; el bot lo avisa al crearlo.
+
+**Stack:** `discord.py` · Supabase (PostgreSQL) · `dateparser` · Docker · GitHub Actions
 
 ---
 
