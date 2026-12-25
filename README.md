@@ -1,8 +1,10 @@
 <div align="center">
-<a href="https://pcliment.is-a.dev/"><img src=".github/banner.svg" alt="Calendar Bot: una campana de notificacion con un recordatorio en Discord" width="100%"></a>
+<a href="https://pcliment.is-a.dev/"><img src=".github/banner.svg" alt="Calendar Bot: a notification bell with a reminder on Discord" width="100%"></a>
 </div>
 
 <div align="center">
+
+**English** · [Español](README.es.md)
 
 # 🤖 Discord Calendar Bot
 
@@ -13,96 +15,98 @@
 [![Supabase](https://img.shields.io/badge/Supabase-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white)](https://supabase.com/)
 [![Tests](https://img.shields.io/github/actions/workflow/status/pablo7843/discord-bot/tests.yml?branch=main&style=for-the-badge&label=tests)](https://github.com/pablo7843/discord-bot/actions/workflows/tests.yml)
 
-**Tu agenda dentro de Discord: recordatorios puntuales o repetidos, con fechas en lenguaje natural. Te avisa por mensaje directo y desde el propio aviso lo marcas como hecho o lo pospones.**
+**Your planner inside Discord: one-off or recurring reminders, with dates in natural language. It alerts you by direct message, and from the alert itself you can mark it as done or snooze it.**
 
-[🐛 Reportar Bug](https://github.com/pablo7843/discord-bot/issues)
+[🐛 Report a bug](https://github.com/pablo7843/discord-bot/issues)
 
 </div>
 
 ---
 
-## 📖 Qué hace
+## 📖 What it does
 
-- **Entiende fechas en español**: «mañana a las 10», «el viernes a las 3pm», «en 2 horas y media», «el 5 de enero a las 9:00». Si algo es ambiguo, pregunta en vez de adivinar.
-- **Repite** recordatorios cada día, de lunes a viernes, cada semana o cada mes, a la misma hora aunque cambie el horario de verano.
-- **Avisa por mensaje directo** a la hora y hasta 30 minutos antes, con botones: ✅ Hecho · 💤 10 min · 💤 1 hora · 📅 Mañana.
-- **No pierde avisos**: si Discord falla, lo reintenta al minuto siguiente. Lo avisado y no hecho sigue en `/listar` con ⚠️.
-- **Es privado**: las respuestas solo las ve quien usa el comando, y nadie puede tocar los recordatorios de otro.
+- **Understands dates in English and Spanish**: “tomorrow at 10”, “friday at 3pm”, “in 2 and a half hours”, “january 5 at 9:00”, «el viernes a las 3pm». If something is ambiguous, it asks instead of guessing.
+- **Speaks your language**: commands, replies and alerts are in Spanish if your Discord is in Spanish, and in English otherwise.
+- **Repeats** reminders every day, Monday to Friday, every week or every month, at the same time even when the clocks change.
+- **Alerts you by direct message** on time and up to 30 minutes before, with buttons: ✅ Done · 💤 10 min · 💤 1 hour · 📅 Tomorrow.
+- **Does not lose alerts**: if Discord fails, it tries again a minute later. Whatever has been announced but not done stays in `/list` with ⚠️.
+- **Is private**: only the person using the command sees the replies, and nobody can touch someone else's reminders.
 
-Las fechas se interpretan en la hora de España y cada persona las ve en su zona horaria.
-
----
-
-## ✨ Comandos
-
-| Comando | Descripción |
-|---------|-------------|
-| `/nuevo` | Añade un recordatorio (`tarea`, `cuando`, y opcionales `descripcion` y `repetir`) |
-| `/listar` | Todos tus recordatorios pendientes |
-| `/hoy` | Lo de hoy, hecho y por hacer |
-| `/semana` | Los próximos 7 días |
-| `/buscar` | Busca en título y descripción |
-| `/editar` | Cambia título, fecha, descripción o repetición |
-| `/posponer` | Lo mueve a otra fecha |
-| `/completar` | Lo marca como hecho; si se repite, pasa al siguiente |
-| `/eliminar` | Lo borra, con todas sus repeticiones |
-
-No hace falta saberse los ID: al escribir, Discord sugiere tus recordatorios.
+Dates are read in Spanish time (Europe/Madrid) and each person sees them in their own time zone. With Discord in American English, `1/5` is January 5; in any other language, it is 1 May.
 
 ---
 
-## 🚀 Instalación
+## ✨ Commands
 
-Necesitas un [bot de Discord](https://discord.com/developers/applications) y un proyecto de [Supabase](https://supabase.com/).
+| Command | In Spanish | Description |
+|---------|------------|-------------|
+| `/new` | `/nuevo` | Adds a reminder (`task`, `when`, and optionally `description` and `repeat`) |
+| `/list` | `/listar` | All your pending reminders |
+| `/today` | `/hoy` | Today's reminders, done and to do |
+| `/week` | `/semana` | The next 7 days |
+| `/search` | `/buscar` | Searches titles and descriptions |
+| `/edit` | `/editar` | Changes the title, date, description or repetition |
+| `/snooze` | `/posponer` | Moves it to another date |
+| `/done` | `/completar` | Marks it as done; if it repeats, it moves on to the next one |
+| `/delete` | `/eliminar` | Deletes it, with all its repeats |
 
-1. En Supabase → **SQL Editor**, ejecuta [`schema.sql`](schema.sql).
-2. Copia `.env.example` como `.env` y rellénalo:
+There is no need to know the IDs: as you type, Discord suggests your reminders.
 
-| Variable | Descripción |
+---
+
+## 🚀 Installation
+
+You need a [Discord bot](https://discord.com/developers/applications) and a [Supabase](https://supabase.com/) project.
+
+1. In Supabase → **SQL Editor**, run [`schema.sql`](schema.sql).
+2. Copy `.env.example` as `.env` and fill it in:
+
+| Variable | Description |
 |----------|-------------|
-| `DISCORD_TOKEN` | Token del bot |
-| `SUPABASE_URL` | URL del proyecto |
-| `SUPABASE_KEY` | Clave **secreta** (`service_role` o `sb_secret_…`). Con la pública el bot no arranca |
-| `PORT` | Puerto de la web de estado (opcional, `8080`) |
+| `DISCORD_TOKEN` | Bot token |
+| `SUPABASE_URL` | Project URL |
+| `SUPABASE_KEY` | **Secret** key (`service_role` or `sb_secret_…`). With the public one the bot does not start |
+| `PORT` | Port of the status page (optional, `8080`) |
 
-3. Arranca con Docker:
+3. Start it with Docker:
 
 ```bash
 docker compose up -d --build
 ```
 
-o con Python 3.11 o superior:
+or with Python 3.11 or later:
 
 ```bash
 pip install -r requirements.txt
 python main.py
 ```
 
-### Actualizar desde la versión anterior
+### Upgrading from an earlier version
 
-Ejecuta `schema.sql` **antes** de desplegar: añade las columnas `avisado` y `repetir`, conserva los datos y activa RLS. Si usabas la clave pública, cámbiala por la secreta.
+Run `schema.sql` **before** deploying: it adds the `avisado`, `repetir` and `idioma` columns, keeps the data and enables RLS. If you were using the public key, replace it with the secret one.
 
 ---
 
-## 🛠️ Cómo funciona
+## 🛠️ How it works
 
-| Archivo | Contenido |
-|---------|-----------|
-| `main.py` | Bot: comandos, botones, avisos y web de estado |
-| `fechas.py` | Fechas en español y repeticiones, sin depender de Discord |
-| `schema.sql` | Tabla, índices y RLS; sirve para instalar y para actualizar |
-| `test_*.py` | Pruebas: `python -m unittest` |
+| File | Contents |
+|------|----------|
+| `main.py` | Bot: commands, translations, buttons, alerts and status page |
+| `fechas.py` | Dates in English and Spanish, and repeats, independent of Discord |
+| `schema.sql` | Table, indexes and RLS; works both to install and to upgrade |
+| `test_*.py` | Tests: `python -m unittest` |
 
-- Cada minuto se buscan los avisos pendientes. Cada uno se **reserva en la base de datos antes de enviarse**, así dos instancias a la vez no lo mandan dos veces.
-- Los botones llevan la acción y el ID dentro, por lo que siguen funcionando si el bot se reinicia.
-- `GET /` responde siempre, para los *pings* del hosting; `GET /health` da `503` si el bot no está conectado o lleva más de 3 minutos sin revisar avisos.
-- Un recordatorio mensual del día 31 no suena en los meses que no lo tienen; el bot lo avisa al crearlo.
+- Every minute it looks for pending alerts. Each one is **claimed in the database before it is sent**, so two instances running at once do not send it twice.
+- Each reminder stores its owner's language, because Discord does not say which one to use when the bot writes first.
+- The buttons carry the action and the ID inside, so they still work if the bot restarts.
+- `GET /` always answers, for the hosting's pings; `GET /health` returns `503` if the bot is not connected or has gone more than 3 minutes without checking alerts.
+- A monthly reminder on the 31st does not go off in months without that day; the bot says so when you create it.
 
 **Stack:** `discord.py` · Supabase (PostgreSQL) · `dateparser` · Docker · GitHub Actions
 
 ---
 
-## 👤 Autor
+## 👤 Author
 
 **Pablo Climent**
 

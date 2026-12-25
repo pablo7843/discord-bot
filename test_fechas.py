@@ -69,6 +69,62 @@ class Parsear(unittest.TestCase):
             with self.subTest(texto), self.assertRaises(Aviso):
                 print(texto, "→", parsear_fecha(texto, AHORA))
 
+    def test_entiende_ingles(self):
+        casos = {
+            "tomorrow at 10": es(2026, 12, 24, 10),
+            "Tomorrow at 3pm": es(2026, 12, 24, 15),
+            "tomorrow at 3:30 p.m.": es(2026, 12, 24, 15, 30),
+            "tomorrow": es(2026, 12, 24, 9),
+            "tomorrow morning at 8": es(2026, 12, 24, 8),
+            "tomorrow evening at 8pm": es(2026, 12, 24, 20),
+            "tomorrow at 9 in the evening": es(2026, 12, 24, 21),
+            "tomorrow at noon": es(2026, 12, 24, 12),
+            "tomorrow at half past 9": es(2026, 12, 24, 9, 30),
+            "tomorrow at a quarter to 10": es(2026, 12, 24, 9, 45),
+            "tomorrow at 9 o'clock": es(2026, 12, 24, 9),
+            "tonight at 9": es(2026, 12, 23, 21),
+            "today at midnight": es(2026, 12, 24, 0),
+            "the day after tomorrow at 18:00": es(2026, 12, 25, 18),
+            "friday at 3pm": es(2026, 12, 25, 15),
+            "on Fri 3pm": es(2026, 12, 25, 15),
+            "next monday at 9:00": es(2026, 12, 28, 9),
+            "this saturday at 11": es(2026, 12, 26, 11),
+            "at 23:30": es(2026, 12, 23, 23, 30),
+            "in 2 hours": AHORA + timedelta(hours=2),
+            "in an hour": AHORA + timedelta(hours=1),
+            "in half an hour": AHORA + timedelta(minutes=30),
+            "in an hour and a half": AHORA + timedelta(minutes=90),
+            "in 2 and a half hours": AHORA + timedelta(minutes=150),
+            "in 1 hour and 15 minutes": AHORA + timedelta(minutes=75),
+            "10 minutes from now": AHORA + timedelta(minutes=10),
+            "in 3 days": es(2026, 12, 26, 15, 45),
+            "in a week at 8": es(2026, 12, 30, 8),
+            "next week at 8": es(2026, 12, 30, 8),
+            "january 5 at 9:00": es(2027, 1, 5, 9),
+            "January 5th, 2027 at 9am": es(2027, 1, 5, 9),
+            "5 Jan 9am": es(2027, 1, 5, 9),
+            "the 5th of may at 10": es(2027, 5, 5, 10),
+            "the 15th at 10": es(2027, 1, 15, 10),
+            "friday, december 25 at 10": es(2026, 12, 25, 10),
+            "05/01/2027 10:00": es(2027, 1, 5, 10),
+            "2027-01-05 10:00": es(2027, 1, 5, 10),
+        }
+        for texto, esperado in casos.items():
+            with self.subTest(texto):
+                self.assertEqual(parsear_fecha(texto, AHORA), esperado)
+
+    def test_mes_primero(self):
+        for texto in ("1/5 at 10", "01/05/2027 10:00", "january 5 at 10"):
+            with self.subTest(texto):
+                self.assertEqual(parsear_fecha(texto, AHORA, mes_primero=True), es(2027, 1, 5, 10))
+
+    def test_rechaza_ingles(self):
+        for texto in ("yesterday", "2 hours ago", "today at 9:00", "tomorrow at ten", "monday, december 25",
+                      "tonight", "at 25:00", "in 2 hours tomorrow", "potato"):
+            with self.subTest(texto), self.assertRaises(Aviso) as e:
+                print(texto, "→", parsear_fecha(texto, AHORA))
+            self.assertEqual(len(e.exception.args), 2)
+
     def test_cambio_de_hora(self):
         noche = es(2027, 3, 28, 1, 30)  # a las 2:00 pasan a ser las 3:00
         self.assertEqual(parsear_fecha("en 1 hora", noche).astimezone(ZONA).hour, 3)
