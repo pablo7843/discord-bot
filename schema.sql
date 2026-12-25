@@ -15,7 +15,9 @@ create table if not exists public.recordatorios (
 alter table public.recordatorios
     add column if not exists avisado boolean not null default false,
     add column if not exists repetir text
-        check (repetir in ('diario', 'laborables', 'semanal', 'mensual'));
+        check (repetir in ('diario', 'laborables', 'semanal', 'mensual')),
+    -- Idioma de Discord de la persona, para escribirle el aviso en él: es-ES, en-US…
+    add column if not exists idioma text not null default 'es';
 
 update public.recordatorios set completado = false where completado is null;
 update public.recordatorios set preaviso_enviado = false where preaviso_enviado is null;

@@ -1,4 +1,4 @@
-"""Fechas en español («el viernes a las 3pm») y repeticiones. Sin Discord ni base de datos."""
+"""Fechas en español («el viernes a las 3pm») o en inglés («friday at 3pm») y repeticiones. Sin Discord ni base de datos."""
 import re
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
@@ -26,17 +26,70 @@ _DURACION = re.compile(r"(\d+) ?(minutos?|mins?|m|horas?|h)\b")
 
 
 class Aviso(Exception):
-    """Error que se le puede enseñar tal cual al usuario."""
+    """Error que se le puede enseñar tal cual al usuario: Aviso(en español, en inglés)."""
 
 
 NO_ENTIENDO = Aviso(
     "No he entendido la fecha. Prueba: «mañana a las 10», «el viernes a las 3pm», "
-    "«en 2 horas» o «5 de enero a las 9:00»."
+    "«en 2 horas» o «5 de enero a las 9:00».",
+    "I did not understand the date. Try “tomorrow at 10”, “friday at 3pm”, "
+    "“in 2 hours” or “january 5 at 9:00”.",
 )
+
+# ── Inglés: se pasa a español y lo entiende el mismo analizador ──
+_MESES = dict(zip(
+    "jan feb mar apr may jun jul aug sep oct nov dec".split(),
+    "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split()))
+_MES = (r"(january|february|march|april|may|june|july|august|september|october|november|december"
+        r"|jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec)\b\.?")
+_DIAS_EN = dict(zip("mon tue wed thu fri sat sun".split(), DIAS))
+_INGLES = [(re.compile(patron), cambio) for patron, cambio in (
+    (r"^(.+) from now$", r"in \1"),
+    (r"\b(minute|hour|day|week|month|year)s? ago\b", "ayer"),
+    (r"\b(?:the )?day after tomorrow\b", "pasado mañana"),
+    (r"\btomorrow\b", "mañana"),
+    (r"\btoday\b", "hoy"),
+    (r"\bo'?clock\b", ""),
+    (r"\bhalf an hour\b", "30 minutos"),
+    (r"\b(?:an|one|1) hour and a half\b", "90 minutos"),
+    (r"\b(\d+) hours and a half\b|\b(\d+) and a half hours\b", r"\1\2 horas y 30 minutos"),
+    (r"\b(?:an?|one) (?=(?:minute|hour|day|week|month|year)\b)", "1 "),
+    (r"\bnext (?=(?:week|month|year)\b)", "in 1 "),
+    (r"\bnext (?=(?:mon|tue|wed|thu|fri|sat|sun))", "próximo "),
+    (r"\bhalf past (\d{1,2})\b", r"\1:30"),
+    (r"\b(?:a )?quarter past (\d{1,2})\b", r"\1:15"),
+    (r"\b(?:a )?quarter to (\d{1,2})\b", r"\1 menos cuarto"),
+    # «tomorrow morning at 9» y «tonight at 9»
+    (r"\btonight\b", "hoy night"),
+    (r"\b(?:morning|afternoon|evening|night) (?:at )?(\S+ ?[ap]m)\b", r"at \1"),
+    (r"\b(morning|afternoon|evening|night) (?:at )?(\d\S*)", r"at \2 in the \1"),
+    (r"\bin the morning\b", "de la mañana"),
+    (r"\bin the (?:afternoon|evening)\b", "de la tarde"),
+    (r"\b(?:at|in the) night\b", "de la noche"),
+    (r"\b(?:at )?noon\b", "a las 12:00"),
+    (r"\b(?:at )?midnight\b", "a las 12 de la noche"),
+    (r"\bat (?=\d)", "a las "),
+    (r"\bin (?=\d)", "en "),
+    (r"\b(?:on|this|the)\b", ""),
+    (r"\band\b", "y"),
+    (r"\bminutes?\b", "minutos"),
+    (r"\b(?:hours?|hrs?)\b", "horas"),
+    (r"\bdays?\b", "días"),
+    (r"\bweeks?\b", "semanas"),
+    (r"\bmonths?\b", "meses"),
+    (r"\byears?\b", "años"),
+    (r"\b(\d{1,2})(?:st|nd|rd|th)\b", r"\1"),
+    (rf"\b(\d{{1,2}}) (?:of )?{_MES}", lambda m: f"{m[1]} de {_MESES[m[2][:3]]}"),
+    (rf"\b{_MES} (\d{{1,2}})(?![\d:]| ?[ap]m)", lambda m: f"{m[2]} de {_MESES[m[1][:3]]}"),
+    (r"\b(mon|tue|wed|thu|fri|sat|sun)(?:day|s|sday|nesday|rs|rsday|urday)?\b", lambda m: _DIAS_EN[m[1]]),
+)]
 
 
 def _limpiar(texto: str) -> str:
-    t = " ".join(texto.lower().replace("a.m.", "am").replace("p.m.", "pm").split())
+    t = " ".join(texto.lower().replace("’", "'").replace("a.m.", "am").replace("p.m.", "pm").split())
+    for patron, cambio in _INGLES:
+        t = patron.sub(cambio, t)
+    t = " ".join(t.split())
     for patron, cambio in (
         (r"\b(?:una |1 )?hora y media\b", "90 minutos"),
         (r"\b(\d+) horas y media\b", r"\1 horas y 30 minutos"),
@@ -74,11 +127,16 @@ def _extraer_hora(t: str) -> tuple[str, tuple[int, int] | None]:
     return " ".join((t[:m.start()] + t[m.end():]).split()), divmod(total, 60)
 
 
-def parsear_fecha(texto: str, ahora: datetime | None = None) -> datetime:
-    """Devuelve la fecha en UTC, siempre futura. Lanza Aviso si no la entiende o ya ha pasado."""
+def parsear_fecha(texto: str, ahora: datetime | None = None, mes_primero: bool = False) -> datetime:
+    """Devuelve la fecha en UTC, siempre futura. Lanza Aviso si no la entiende o ya ha pasado.
+
+    `mes_primero`: 01/05 es el 5 de enero, como en Estados Unidos.
+    """
     ahora = (ahora or datetime.now(timezone.utc)).astimezone(timezone.utc)
     local = ahora.astimezone(ZONA)
     t = _limpiar(texto)
+    if mes_primero:
+        t = re.sub(r"\b(\d{1,2})/(\d{1,2})\b", r"\2/\1", t)
 
     # Duraciones exactas («en 2 horas»): se suman en UTC, así el cambio de hora no las altera.
     relativo = re.match(r"(?:en|dentro de) ", t)
@@ -141,7 +199,9 @@ def parsear_fecha(texto: str, ahora: datetime | None = None) -> datetime:
 
 def _futura(fecha: datetime, ahora: datetime) -> datetime:
     if fecha <= ahora:
-        raise Aviso(f"Esa fecha ya ha pasado ({fecha.astimezone(ZONA):%d/%m/%Y %H:%M}).")
+        local = fecha.astimezone(ZONA)
+        raise Aviso(f"Esa fecha ya ha pasado ({local:%d/%m/%Y %H:%M}).",
+                    f"That date has already passed ({local:%d %b %Y %H:%M}).")
     return fecha
 
 
