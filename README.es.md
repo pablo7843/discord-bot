@@ -1,5 +1,5 @@
 <div align="center">
-<a href="https://pcliment.is-a.dev/"><img src=".github/banner.svg" alt="Calendar Bot: una campana de notificacion con un recordatorio en Discord" width="100%"></a>
+<a href="https://pcliment.is-a.dev/es/"><img src=".github/banner.svg" alt="Calendar Bot: una campana de notificacion con un recordatorio en Discord" width="100%"></a>
 </div>
 
 <div align="center">
@@ -110,7 +110,7 @@ Ejecuta `schema.sql` **antes** de desplegar: añade las columnas `avisado`, `rep
 
 **Pablo Climent**
 
-[![Portfolio](https://img.shields.io/badge/Portfolio-0d1117?style=flat-square&logo=vercel&logoColor=00ff41)](https://pcliment.is-a.dev/)
+[![Portfolio](https://img.shields.io/badge/Portfolio-0d1117?style=flat-square&logo=vercel&logoColor=00ff41)](https://pcliment.is-a.dev/es/)
 [![LinkedIn](https://img.shields.io/badge/LinkedIn-0077B5?style=flat-square&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/pabloclimentsanfelix)
 [![GitHub](https://img.shields.io/badge/GitHub-181717?style=flat-square&logo=github&logoColor=white)](https://github.com/pablo7843)
 
